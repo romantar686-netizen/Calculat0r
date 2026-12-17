@@ -1,0 +1,57 @@
+
+name: Build Android APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Get repository files
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Prepare the web app
+        run: |
+          mkdir -p www
+          cp nature_wallpaper_screen.html www/index.html
+          printf '{"name":"calculato-app","version":"1.0.0","private":true}\n' > package.json
+          printf '{"appId":"com.romantar686.calculato","appName":"Мой экран","webDir":"www"}\n' > capacitor.config.json
+
+      - name: Install Capacitor
+        run: |
+          npm install @capacitor/core@7 @capacitor/android@7
+          npm install --save-dev @capacitor/cli@7
+
+      - name: Create Android project
+        run: npx cap add android
+
+      - name: Build APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Save APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: moi-ekran-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
